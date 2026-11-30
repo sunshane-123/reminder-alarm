@@ -1,3 +1,4 @@
+
 workflows:
   reminder-alarm-android:
     name: Reminder Alarm Android APK
@@ -9,10 +10,14 @@ workflows:
 
     scripts:
       - name: Get Flutter packages
-        script: flutter pub get
+        script: |
+          cd reminder_alarm
+          flutter pub get
 
       - name: Build Android APK
-        script: flutter build apk --release
+        script: |
+          cd reminder_alarm
+          flutter build apk --release
 
     artifacts:
-      - build/app/outputs/flutter-apk/*.apk
+      - reminder_alarm/build/app/outputs/flutter-apk/*.apk
