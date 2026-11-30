@@ -96,12 +96,12 @@ class _TaskHomeScreenState extends State<TaskHomeScreen> {
 
   List<AssignmentTask> get _filteredTasks {
     return _tasks.where((task) {
-      final matchesFilter = _selectedFilter == 'All' ||
+      final matchesFilter =
+          _selectedFilter == 'All' ||
           (_selectedFilter == 'Pending' && !task.isCompleted) ||
           (_selectedFilter == 'Completed' && task.isCompleted);
-      final matchesSearch = task.title
-              .toLowerCase()
-              .contains(_searchQuery.toLowerCase()) ||
+      final matchesSearch =
+          task.title.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           task.subject.toLowerCase().contains(_searchQuery.toLowerCase());
       return matchesFilter && matchesSearch;
     }).toList();
@@ -111,7 +111,11 @@ class _TaskHomeScreenState extends State<TaskHomeScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.alarm_on_rounded, color: Color(0xFF2563EB), size: 44),
+        icon: const Icon(
+          Icons.alarm_on_rounded,
+          color: Color(0xFF2563EB),
+          size: 44,
+        ),
         title: const Text('Assignment Reminder!'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -123,7 +127,7 @@ class _TaskHomeScreenState extends State<TaskHomeScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Subject: ${task.subject}\nScheduled Alarm:${task.reminderTime.format(context)}',
+              'Subject: ${task.subject}\nScheduled Alarm: ${task.reminderTime.format(context)}',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.grey[700]),
             ),
@@ -148,9 +152,15 @@ class _TaskHomeScreenState extends State<TaskHomeScreen> {
 
   void _openTaskForm({AssignmentTask? existingTask}) {
     final isEditing = existingTask != null;
-    final titleController = TextEditingController(text: existingTask?.title ?? '');
-    final subjectController = TextEditingController(text: existingTask?.subject ?? '');
-    final notesController = TextEditingController(text: existingTask?.notes ?? '');
+    final titleController = TextEditingController(
+      text: existingTask?.title ?? '',
+    );
+    final subjectController = TextEditingController(
+      text: existingTask?.subject ?? '',
+    );
+    final notesController = TextEditingController(
+      text: existingTask?.notes ?? '',
+    );
     DateTime selectedDate = existingTask?.dueDate ?? DateTime.now();
     TimeOfDay selectedTime =
         existingTask?.reminderTime ?? const TimeOfDay(hour: 18, minute: 0);
@@ -179,7 +189,10 @@ class _TaskHomeScreenState extends State<TaskHomeScreen> {
               children: [
                 Text(
                   isEditing ? 'Edit Assignment' : 'New Assignment Reminder',
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 TextField(
@@ -253,7 +266,10 @@ class _TaskHomeScreenState extends State<TaskHomeScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Priority:', style: TextStyle(fontWeight: FontWeight.w600)),
+                    const Text(
+                      'Priority:',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
                     SegmentedButton<String>(
                       segments: const [
                         ButtonSegment(value: 'Low', label: Text('Low')),
@@ -283,7 +299,9 @@ class _TaskHomeScreenState extends State<TaskHomeScreen> {
                           subjectController.text.trim().isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('Please enter both Title and Subject.'),
+                            content: Text(
+                              'Please enter both Title and Subject.',
+                            ),
                           ),
                         );
                         return;
@@ -294,4 +312,350 @@ class _TaskHomeScreenState extends State<TaskHomeScreen> {
                           existingTask.subject = subjectController.text.trim();
                           existingTask.notes = notesController.text.trim();
                           existingTask.dueDate = selectedDate;
-                          existingTask.
+                          existingTask.reminderTime = selectedTime;
+                          existingTask.priority = selectedPriority;
+                          existingTask.alarmEnabled = alarmEnabled;
+                        } else {
+                          _tasks.insert(
+                            0,
+                            AssignmentTask(
+                              id: DateTime.now().millisecondsSinceEpoch
+                                  .toString(),
+                              title: titleController.text.trim(),
+                              subject: subjectController.text.trim(),
+                              notes: notesController.text.trim(),
+                              dueDate: selectedDate,
+                              reminderTime: selectedTime,
+                              priority: selectedPriority,
+                              alarmEnabled: alarmEnabled,
+                            ),
+                          );
+                        }
+                      });
+                      Navigator.pop(ctx);
+                    },
+                    child: Text(isEditing ? 'Save Changes' : 'Create Reminder'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _deleteTask(AssignmentTask task) {
+    final index = _tasks.indexOf(task);
+    setState(() => _tasks.remove(task));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Deleted "${task.title}"'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () => setState(() => _tasks.insert(index, task)),
+        ),
+      ),
+    );
+  }
+
+  Color _priorityColor(String priority) {
+    switch (priority) {
+      case 'High':
+        return Colors.red.shade600;
+      case 'Low':
+        return Colors.green.shade600;
+      default:
+        return Colors.orange.shade700;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pendingCount = _tasks.where((t) => !t.isCompleted).length;
+    final completedCount = _tasks.where((t) => t.isCompleted).length;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
+      appBar: AppBar(
+        title: const Row(
+          children: [
+            Icon(Icons.alarm_rounded, color: Color(0xFF2563EB)),
+            SizedBox(width: 8),
+            Text(
+              'Reminder Alarm',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+        backgroundColor: Colors.white,
+        elevation: 0,
+      ),
+      body: Column(
+        children: [
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+              ),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _StatItem(label: 'Total Tasks', value: '${_tasks.length}'),
+                _StatItem(label: 'Pending', value: '$pendingCount'),
+                _StatItem(label: 'Completed', value: '$completedCount'),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: TextField(
+              onChanged: (val) => setState(() => _searchQuery = val),
+              decoration: InputDecoration(
+                hintText: 'Search assignments or subjects...',
+                prefixIcon: const Icon(Icons.search),
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: Colors.grey.shade300),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Row(
+              children: ['All', 'Pending', 'Completed'].map((filter) {
+                final isSelected = _selectedFilter == filter;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(filter),
+                    selected: isSelected,
+                    onSelected: (_) => setState(() => _selectedFilter = filter),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          Expanded(
+            child: _filteredTasks.isEmpty
+                ? Center(
+                    child: Text(
+                      'No assignments found.\nTap + to add a new reminder!',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.grey[600], fontSize: 15),
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 80),
+                    itemCount: _filteredTasks.length,
+                    itemBuilder: (context, index) {
+                      final task = _filteredTasks[index];
+                      return Card(
+                        elevation: 0.5,
+                        color: Colors.white,
+                        margin: const EdgeInsets.only(bottom: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: BorderSide(color: Colors.grey.shade200),
+                        ),
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          leading: Checkbox(
+                            value: task.isCompleted,
+                            shape: const CircleBorder(),
+                            onChanged: (val) {
+                              setState(() => task.isCompleted = val ?? false);
+                            },
+                          ),
+                          title: Text(
+                            task.title,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              decoration: task.isCompleted
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                              color: task.isCompleted
+                                  ? Colors.grey
+                                  : Colors.black87,
+                            ),
+                          ),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.blue.shade50,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      task.subject,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.blue.shade800,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    task.priority,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: _priorityColor(task.priority),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.calendar_today,
+                                    size: 13,
+                                    color: Colors.grey[600],
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '${task.dueDate.day}/${task.dueDate.month}/${task.dueDate.year}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey[700],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Icon(
+                                    task.alarmEnabled
+                                        ? Icons.alarm_on
+                                        : Icons.alarm_off,
+                                    size: 14,
+                                    color: task.alarmEnabled
+                                        ? const Color(0xFF2563EB)
+                                        : Colors.grey,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    task.reminderTime.format(context),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: task.alarmEnabled
+                                          ? const Color(0xFF2563EB)
+                                          : Colors.grey,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                          trailing: PopupMenuButton<String>(
+                            onSelected: (value) {
+                              if (value == 'alarm') {
+                                _triggerTestAlarm(task);
+                              } else if (value == 'edit') {
+                                _openTaskForm(existingTask: task);
+                              } else if (value == 'delete') {
+                                _deleteTask(task);
+                              }
+                            },
+                            itemBuilder: (ctx) => const [
+                              PopupMenuItem(
+                                value: 'alarm',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.notifications_active, size: 18),
+                                    SizedBox(width: 8),
+                                    Text('Test Alarm'),
+                                  ],
+                                ),
+                              ),
+                              PopupMenuItem(
+                                value: 'edit',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.edit, size: 18),
+                                    SizedBox(width: 8),
+                                    Text('Edit'),
+                                  ],
+                                ),
+                              ),
+                              PopupMenuItem(
+                                value: 'delete',
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.delete,
+                                      color: Colors.red,
+                                      size: 18,
+                                    ),
+                                    SizedBox(width: 8),
+                                    Text(
+                                      'Delete',
+                                      style: TextStyle(color: Colors.red),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openTaskForm(),
+        icon: const Icon(Icons.add),
+        label: const Text('Add Task'),
+      ),
+    );
+  }
+}
+
+class _StatItem extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _StatItem({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: const TextStyle(color: Colors.white70, fontSize: 12),
+        ),
+      ],
+    );
+  }
+}
